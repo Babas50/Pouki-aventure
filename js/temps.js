@@ -4,7 +4,7 @@
        * paramètre d'URL : index.html?temps=20   (minutes par jour, 0 = illimité)
                            &parent=0             (cache le bouton cadenas)
        * message : iframe.contentWindow.postMessage({ type: "pouki:config", temps: 20, parent: false, remiseAZero: true }, "*")
-   - Messages envoyés à l'hôte : "pouki:pret", "pouki:temps-ecoule", "pouki:victoire". */
+   - Messages envoyés à l'hôte : "pouki:pret", "pouki:temps-ecoule" (et, depuis game.js, "pouki:monde-termine", "pouki:jeu-termine"). */
 (function () {
   "use strict";
   const KEY = "pouki.temps.v1";
@@ -65,10 +65,26 @@
     });
     $("hostnote").hidden = !locked;
     if (locked) $("hostnote").textContent = "Durée fixée par le logiciel qui contient le jeu : " + (hostLimit > 0 ? hostLimit + " min par jour" : "illimitée") + ".";
+    showWorlds();
     rollDay();
     const r = remaining();
     $("used").textContent = "Aujourd'hui : " + fmt(data.utilise) + " joué" + (r === Infinity ? "." : ", reste " + fmt(r + 59) + ".");
   }
+
+  function showWorlds() {
+    const G = window.PoukiGame, box = $("mondes");
+    if (!G || !box) return;
+    const st = G.etat(); box.innerHTML = "";
+    G.mondes().forEach((nom, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = (i + 1) + ". " + nom;
+      if (st.finis[i]) b.classList.add("done");
+      if (i > st.debloque) b.classList.add("locked");
+      b.addEventListener("click", () => { close(); G.allerAuMonde(i); });
+      box.appendChild(b);
+    });
+  }
+  let wipeArmed = false;
 
   function setupUI() {
     const btn = $("parentBtn");
@@ -79,6 +95,12 @@
     $("pad").querySelectorAll("button").forEach(b => b.addEventListener("click", () => digit(b.textContent)));
     $("pclose").addEventListener("click", close);
     $("pclose2").addEventListener("click", close);
+    $("unlockAll").addEventListener("click", () => { if (window.PoukiGame) window.PoukiGame.toutDebloquer(); showWorlds(); });
+    $("wipe").addEventListener("click", () => {
+      if (!wipeArmed) { wipeArmed = true; $("wipe").textContent = "Sûr ? Cliquer encore pour effacer"; setTimeout(() => { wipeArmed = false; $("wipe").textContent = "Effacer la progression"; }, 4000); return; }
+      wipeArmed = false; $("wipe").textContent = "Effacer la progression";
+      if (window.PoukiGame) window.PoukiGame.effacer(); showWorlds();
+    });
     $("reset").addEventListener("click", () => { data.utilise = 0; expiredSent = false; save(); showSettings(); });
     window.addEventListener("keydown", e => {
       if (!open) return;

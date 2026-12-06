@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   let ctx = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
-  let muted = false;
+  let muted = false, pitch = 1;
   let musicOn = false, nextNoteTime = 0, step = 0;
 
   function init() {
@@ -85,8 +85,8 @@
     while (nextNoteTime < ctx.currentTime + 0.2) {
       const d = nextNoteTime - ctx.currentTime;
       const n = MEL[step % MEL.length];
-      if (n >= 0) tone("triangle", SCALE[n], SCALE[n], BEAT * 0.9, 0.5, Math.max(0, d), musicBus);
-      if (step % 4 === 0) { const b = BASS[(step / 4) % BASS.length]; tone("sine", b, b, BEAT * 3.5, 0.7, Math.max(0, d), musicBus); }
+      if (n >= 0) tone("triangle", SCALE[n] * pitch, SCALE[n] * pitch, BEAT * 0.9, 0.5, Math.max(0, d), musicBus);
+      if (step % 4 === 0) { const b = BASS[(step / 4) % BASS.length] * pitch; tone("sine", b, b, BEAT * 3.5, 0.7, Math.max(0, d), musicBus); }
       nextNoteTime += BEAT; step++;
     }
   }
@@ -96,6 +96,7 @@
     play(name, arg) { if (ctx && !muted && sfx[name]) sfx[name](arg); },
     startMusic() { if (!ctx) return; if (!musicOn) { musicOn = true; nextNoteTime = ctx.currentTime + 0.1; step = 0; } },
     stopMusic() { musicOn = false; },
+    setPitch(p) { pitch = p || 1; },
     tick: musicTick,
     toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.8; return muted; },
     isMuted() { return muted; }

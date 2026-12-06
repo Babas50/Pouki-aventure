@@ -4,8 +4,8 @@
   const keys = new Set();
   const touch = { left: false, right: false, jump: false, dash: false };
   const state = { left: false, right: false, jump: false, dash: false, any: false };
-  const prev = { jump: false, dash: false, any: false };
-  const pressed = { jump: false, dash: false, any: false };
+  const prev = { jump: false, dash: false, any: false, left: false, right: false };
+  const pressed = { jump: false, dash: false, any: false, left: false, right: false };
   let usingTouch = false;
 
   const K_LEFT = ["ArrowLeft", "KeyA", "KeyQ"];
@@ -59,7 +59,8 @@
     state.jump = anyKey(K_JUMP) || gj || touch.jump;
     state.dash = anyKey(K_DASH) || gd || touch.dash;
     state.any = state.jump || state.dash || keys.has("Enter") || ga;
-    for (const k of ["jump", "dash", "any"]) { pressed[k] = state[k] && !prev[k]; prev[k] = state[k]; }
+    if (window.PoukiBot) window.PoukiBot(state);   // pilote automatique (tests uniquement)
+    for (const k of ["jump", "dash", "any", "left", "right"]) { pressed[k] = state[k] && !prev[k]; prev[k] = state[k]; }
   }
 
   window.PoukiInput = { state, pressed, poll, setupTouch, isTouch: () => usingTouch };

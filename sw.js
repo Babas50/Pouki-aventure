@@ -1,6 +1,6 @@
 /* Service worker de Pouki : met le jeu en cache pour jouer hors ligne.
    Stratégie : réseau d'abord, cache en secours. Changer VERSION si on ajoute des fichiers. */
-const VERSION = "pouki-v2";
+const VERSION = "pouki-v3";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./js/levels.js", "./js/audio.js", "./js/input.js", "./js/temps.js", "./js/game.js",

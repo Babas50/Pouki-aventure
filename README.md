@@ -1,6 +1,7 @@
 # Pouki le petit dragon arc-en-ciel
 
 Jeu de plateforme 2D pour enfant (6 ans), en HTML5 Canvas et JavaScript pur.
+5 mondes de 3 niveaux (environ 10 minutes par monde), chacun terminé par un mini-boss.
 Aucune dépendance, aucun build, aucun fichier son ou image externe : tout est dessiné et synthétisé en code.
 Le jeu est une PWA : installable et jouable hors ligne.
 
@@ -23,7 +24,8 @@ window.addEventListener("message", e => {
   const m = e.data || {};
   if (m.type === "pouki:pret") frame.contentWindow.postMessage({ type: "pouki:config", temps: 20, parent: false }, "*");
   if (m.type === "pouki:temps-ecoule") { /* revenir au menu de Super CP */ }
-  if (m.type === "pouki:victoire") { /* récompense : m.gemmes / m.total */ }
+  if (m.type === "pouki:monde-termine") { /* récompense : m.monde (1 à 5), m.nom, m.gemmes */ }
+  if (m.type === "pouki:jeu-termine") { /* les 5 mondes sont finis */ }
 });
 ```
 
@@ -121,7 +123,8 @@ window.addEventListener("message", e => {
   const m = e.data || {};
   if (m.type === "pouki:pret") { /* le jeu est chargé : envoyer pouki:config ici */ }
   if (m.type === "pouki:temps-ecoule") { /* ex. fermer le jeu, revenir au menu */ }
-  if (m.type === "pouki:victoire") { console.log("Gemmes :", m.gemmes, "/", m.total); }
+  if (m.type === "pouki:monde-termine") { console.log("Monde fini :", m.monde, m.nom, m.gemmes, "gemmes"); }
+  if (m.type === "pouki:jeu-termine") { console.log("Les 5 mondes sont finis !"); }
 });
 ```
 
@@ -132,16 +135,37 @@ Le jeu reste 100 % autonome : sans Super CP, il utilise son propre réglage.
 Le même dossier sert aux deux usages. Conseil : le dépôt `pouki` est la source, et Super CP en contient une copie
 (copie du dossier à chaque version, ou sous-module git `git submodule add <url-du-depot-pouki> jeux/pouki`).
 
+## Mondes, progression et sauvegarde
+
+| Monde | Nouveauté | Mini-boss |
+|---|---|---|
+| 1. Prairie | courir, sauter, double saut, ressort | Nuage Grognon (s'endort au sol) |
+| 2. Plage | plateformes mobiles | Crabe Grognon (fonce puis a le tournis) |
+| 3. Forêt de bonbons | ressorts, Grisous volants, ascenseur | Guimauve sauteuse (se repose après 3 sauts) |
+| 4. Grotte de cristal | tunnels, dash arc-en-ciel | Golem (fonce, fait tomber des cristaux) |
+| 5. Château dans le ciel | chemins de nuages | Roi Orage |
+
+- Après le titre, l'enfant arrive sur la **carte des mondes**. Un monde s'ouvre quand le précédent est fini (cadenas sinon).
+- La progression est **sauvegardée automatiquement** dans le navigateur (niveau et dernier point de contrôle).
+  En revenant sur le monde en cours, on reprend là où on s'était arrêté. Un monde déjà fini se rejoue depuis le début.
+- Le bouton **maison** ramène à la carte pendant une partie.
+- **Espace parent** (cadenas) : en plus du temps de jeu, lancer n'importe quel monde, débloquer tous les mondes, ou effacer la progression.
+
 ## Ajouter ou modifier un niveau
 
-Ouvrir `js/levels.js`. Un niveau est une liste de morceaux de 12 lignes, collés de gauche à droite.
-Chaque caractère est une case de la grille (légende en tête du fichier : `#` sol, `-` nuage, `o` gemme, `e` ennemi,
-`^` ressort, `m`/`v` plateformes mobiles, `c` point de contrôle, `B` arène du boss, `g` arrivée…).
-Pour un nouveau niveau, ajouter un objet à `POUKI_LEVELS` ; il s'enchaîne après la victoire du précédent.
+Tout est dans `js/levels.js` :
+
+- `POUKI_CHUNKS` : une bibliothèque de morceaux de 12 lignes (légende en tête du fichier : `#` sol, `-` nuage, `o` gemme,
+  `e` ennemi, `^` ressort, `m`/`v` plateformes mobiles, `c` point de contrôle, `B` arène du boss, `g` arrivée…).
+- `POUKI_WORLDS` : chaque monde liste ses niveaux, et chaque niveau est une simple liste de noms de morceaux.
+  Un niveau normal finit par `"arrivee"`, le dernier niveau d'un monde finit par `"boss"`.
+- `POUKI_THEMES` : les couleurs et les décors de chaque monde.
+
 Si vous ajoutez des fichiers au jeu, ajoutez-les aussi à la liste `FILES` de `sw.js` et changez `VERSION`.
 
 ## Règles du jeu (douces)
 
 - 5 cœurs. Tomber dans un trou ramène au dernier point de contrôle (fleur). À zéro cœur, on repart du point de contrôle avec tous ses cœurs : pas de « game over ».
 - Chaque gemme et chaque Grisou libéré (sauter dessus ou le traverser en dash) repeint une zone du monde en couleurs.
-- À la fin, le Nuage Grognon : quand il s'endort au sol, sauter 3 fois sur sa tête. Feux d'artifice !
+- Chaque mini-boss a un moment où il est sans défense (il dort, a le tournis ou se repose) : sauter 3 fois sur sa tête. Feux d'artifice !
+- Le nouveau monde s'ouvre sur la carte.
