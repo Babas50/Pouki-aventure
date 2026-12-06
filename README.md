@@ -1,0 +1,147 @@
+# Pouki le petit dragon arc-en-ciel
+
+Jeu de plateforme 2D pour enfant (6 ans), en HTML5 Canvas et JavaScript pur.
+Aucune dépendance, aucun build, aucun fichier son ou image externe : tout est dessiné et synthétisé en code.
+Le jeu est une PWA : installable et jouable hors ligne.
+
+**Jouer :** https://babas50.github.io/Pouki-aventure/
+
+## Intégration à Super CP (usage principal)
+
+Super CP gère la durée de jeu. Deux façons de la transmettre, au choix :
+
+```html
+<!-- 1. Par l'adresse : 20 min par jour, cadenas parent caché -->
+<iframe src="https://babas50.github.io/Pouki-aventure/?temps=20&parent=0"
+        allow="gamepad; fullscreen; autoplay" style="width:100%;aspect-ratio:16/9;border:0"></iframe>
+```
+
+```js
+// 2. Par message, une fois le jeu chargé (utile si la durée vient des réglages de Super CP)
+const frame = document.querySelector("iframe");
+window.addEventListener("message", e => {
+  const m = e.data || {};
+  if (m.type === "pouki:pret") frame.contentWindow.postMessage({ type: "pouki:config", temps: 20, parent: false }, "*");
+  if (m.type === "pouki:temps-ecoule") { /* revenir au menu de Super CP */ }
+  if (m.type === "pouki:victoire") { /* récompense : m.gemmes / m.total */ }
+});
+```
+
+`temps` est en minutes par jour (`0` = illimité). Le réglage de Super CP passe avant celui du jeu.
+Détails plus bas, section « Intégrer à Super CP ».
+
+## Contenu du dossier
+
+```
+pouki/
+├── index.html            page du jeu (styles + boutons tactiles)
+├── manifest.webmanifest  manifeste PWA
+├── sw.js                 service worker (hors ligne)
+├── js/levels.js          les niveaux, décrits en texte
+├── js/audio.js           sons et musique (WebAudio)
+├── js/input.js           clavier, manette, tactile
+├── js/temps.js           temps de jeu (espace parent, pilotage par Super CP)
+├── js/game.js            moteur du jeu
+└── icons/                icônes de l'application
+```
+
+Tous les chemins sont relatifs : le dossier fonctionne tel quel où qu'on le copie.
+
+## Commandes
+
+| Action | Manette | Clavier | Tactile |
+|---|---|---|---|
+| Courir | stick gauche ou croix | flèches (ou Q/D) | flèches à gauche |
+| Sauter / double saut | A | Espace ou flèche haut | gros bouton vert |
+| Dash arc-en-ciel | X (ou B, gâchettes) | Shift (ou X) | bouton violet |
+
+## Temps de jeu (contrôle parental)
+
+- Bouton **cadenas** en haut à droite : l'espace parent s'ouvre après un petit calcul (ex. 6 × 7), que l'enfant ne sait pas faire.
+- Choix de la durée **par jour** : illimité, 10, 15, 20, 30, 45 ou 60 min. Le réglage est enregistré dans le navigateur.
+  Le compteur repart à zéro chaque jour, et peut être remis à zéro à la main.
+- Pendant le jeu, un petit soleil se vide doucement (aucun texte). Une minute avant la fin, il clignote et un son prévient.
+- Quand le temps est écoulé, Pouki s'endort sur son nuage et le jeu s'arrête. Il reprend si le parent rallonge le temps.
+- Le temps ne compte que pendant qu'on joue (pas sur l'écran titre, ni dans l'espace parent, ni quand l'onglet est caché).
+
+Limite connue : le réglage est stocké localement. Un enfant qui sait vider les données du navigateur peut le contourner.
+Pour un contrôle plus solide, c'est le logiciel hôte (Super CP) qui fixe la durée (voir plus bas).
+
+## Tester en local
+
+Le service worker exige un serveur (pas `file://`). Dans le dossier :
+
+```
+python3 -m http.server 8000
+```
+
+puis ouvrir http://localhost:8000
+
+## Publier sur GitHub Pages
+
+1. Créer un dépôt (ex. `pouki`) et y déposer le contenu du dossier à la racine.
+2. Dans le dépôt : **Settings > Pages > Build and deployment > Source : Deploy from a branch**, branche `main`, dossier `/ (root)`.
+3. Après une minute, le jeu est en ligne sur `https://<votre-compte>.github.io/pouki/`.
+4. Sur tablette ou PC, le navigateur propose « Installer » / « Ajouter à l'écran d'accueil ».
+
+## Intégrer à Super CP
+
+Trois possibilités, de la plus simple à la plus intégrée :
+
+1. **Lien** : un bouton dans Super CP qui ouvre l'URL GitHub Pages du jeu.
+2. **Sous-dossier** : copier le dossier `pouki/` dans le dépôt de Super CP (ex. `jeux/pouki/`) et faire un lien vers `jeux/pouki/index.html`.
+   Le service worker de Pouki ne s'applique qu'à son propre dossier, il ne gêne pas celui de Super CP.
+   Si Super CP a déjà son service worker et qu'on préfère n'en avoir qu'un, supprimer la dernière balise `<script>` de `index.html`
+   et ajouter les fichiers de Pouki à la liste de cache de Super CP.
+3. **Iframe** : `<iframe src="jeux/pouki/index.html" allow="gamepad; fullscreen; autoplay" style="width:100%;aspect-ratio:16/9;border:0"></iframe>`
+
+### Piloter le temps de jeu depuis Super CP
+
+Le réglage de Super CP est prioritaire sur celui de l'espace parent du jeu (les boutons de durée sont alors grisés).
+
+Par l'adresse :
+
+```
+jeux/pouki/index.html?temps=20            20 minutes par jour (0 = illimité)
+jeux/pouki/index.html?temps=20&parent=0   idem, et le bouton cadenas est caché
+```
+
+Par message (iframe), par exemple pour appliquer le réglage parental de Super CP :
+
+```js
+const jeu = document.querySelector("iframe").contentWindow;
+jeu.postMessage({ type: "pouki:config", temps: 20, parent: false }, "*");
+// temps: null rend la main au réglage local ; remiseAZero: true remet le compteur du jour à zéro
+```
+
+Messages envoyés par le jeu à Super CP :
+
+```js
+window.addEventListener("message", e => {
+  const m = e.data || {};
+  if (m.type === "pouki:pret") { /* le jeu est chargé : envoyer pouki:config ici */ }
+  if (m.type === "pouki:temps-ecoule") { /* ex. fermer le jeu, revenir au menu */ }
+  if (m.type === "pouki:victoire") { console.log("Gemmes :", m.gemmes, "/", m.total); }
+});
+```
+
+Le jeu reste 100 % autonome : sans Super CP, il utilise son propre réglage.
+
+## Version autonome sur son propre dépôt
+
+Le même dossier sert aux deux usages. Conseil : le dépôt `pouki` est la source, et Super CP en contient une copie
+(copie du dossier à chaque version, ou sous-module git `git submodule add <url-du-depot-pouki> jeux/pouki`).
+
+## Ajouter ou modifier un niveau
+
+Ouvrir `js/levels.js`. Un niveau est une liste de morceaux de 12 lignes, collés de gauche à droite.
+Chaque caractère est une case de la grille (légende en tête du fichier : `#` sol, `-` nuage, `o` gemme, `e` ennemi,
+`^` ressort, `m`/`v` plateformes mobiles, `c` point de contrôle, `B` arène du boss, `g` arrivée…).
+Pour un nouveau niveau, ajouter un objet à `POUKI_LEVELS` ; il s'enchaîne après la victoire du précédent.
+Si vous ajoutez des fichiers au jeu, ajoutez-les aussi à la liste `FILES` de `sw.js` et changez `VERSION`.
+
+## Règles du jeu (douces)
+
+- 5 cœurs. Tomber dans un trou ramène au dernier point de contrôle (fleur). À zéro cœur, on repart du point de contrôle avec tous ses cœurs : pas de « game over ».
+- Chaque gemme et chaque Grisou libéré (sauter dessus ou le traverser en dash) repeint une zone du monde en couleurs.
+- À la fin, le Nuage Grognon : quand il s'endort au sol, sauter 3 fois sur sa tête. Feux d'artifice !

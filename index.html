@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pouki le petit dragon arc-en-ciel</title>
+<meta name="theme-color" content="#a66bff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #2a1d4a; overflow: hidden; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; border-radius: 6px; }
+  .ui { position: fixed; top: 10px; display: flex; gap: 10px; right: 12px; z-index: 5; }
+  .ui button { width: 52px; height: 52px; border-radius: 50%; border: 4px solid #fff; background: #a66bff; padding: 8px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25); cursor: pointer; }
+  .ui button svg { width: 100%; height: 100%; display: block; }
+  #mute .x { display: none; } #mute.off .x { display: inline; } #mute.off .w { display: none; }
+  #parent { position: fixed; inset: 0; z-index: 10; background: rgba(20,14,50,.75); display: flex; align-items: center; justify-content: center;
+    font: 16px/1.4 system-ui, sans-serif; color: #2a1d4a; touch-action: manipulation; }
+  #parent[hidden], #parent [hidden] { display: none !important; }
+  #parent .card { background: #fff; border-radius: 18px; padding: 20px 24px; width: min(420px, 92vw); max-height: 92vh; overflow: auto; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  #parent h2 { margin: 0 0 8px; font-size: 22px; color: #6a3fd6; }
+  #parent p { margin: 6px 0; }
+  #parent .q { font-size: 34px; font-weight: 800; margin: 8px 0; }
+  #parent .a { font-size: 30px; font-weight: 700; min-height: 40px; color: #6a3fd6; letter-spacing: 4px; }
+  #parent .a.bad { color: #e0244a; }
+  #pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0; }
+  #pad button, #choix button, #parent .ok { font: 700 20px system-ui, sans-serif; min-height: 48px; border-radius: 12px; border: 2px solid #d9cdfa; background: #f4efff; color: #2a1d4a; cursor: pointer; }
+  #choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin: 12px 0; }
+  #choix button { font-size: 17px; }
+  #choix button.sel { background: #a66bff; border-color: #a66bff; color: #fff; }
+  #choix button:disabled { opacity: .5; cursor: default; }
+  #parent .ok { background: #4cd964; border-color: #4cd964; color: #fff; padding: 0 22px; }
+  #parent .link { background: none; border: 0; color: #6a3fd6; text-decoration: underline; font: 15px system-ui, sans-serif; cursor: pointer; min-height: 44px; }
+  #parent .note { font-size: 14px; color: #5b5470; }
+  #parent .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  #touch { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+  #touch.on { display: block; }
+  #touch [data-btn] { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); width: 92px; height: 92px; border-radius: 50%;
+    border: 5px solid rgba(255,255,255,.9); background: rgba(255,255,255,.28); pointer-events: auto; touch-action: none; padding: 18px; box-sizing: border-box; }
+  #touch [data-btn].down { background: rgba(255,255,255,.6); transform: scale(.93); }
+  #touch svg { width: 100%; height: 100%; display: block; }
+  #touch [data-btn=left] { left: calc(18px + env(safe-area-inset-left)); }
+  #touch [data-btn=right] { left: calc(126px + env(safe-area-inset-left)); }
+  #touch [data-btn=dash] { right: calc(140px + env(safe-area-inset-right)); width: 84px; height: 84px; background: rgba(166,107,255,.45); }
+  #touch [data-btn=jump] { right: calc(18px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); width: 108px; height: 108px; background: rgba(76,217,100,.5); }
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="540" aria-label="Jeu Pouki"></canvas>
+
+<div class="ui">
+  <button id="parentBtn" aria-label="Espace parent"><svg viewBox="0 0 24 24" fill="#fff"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#fff" stroke-width="2.4" fill="none"/></svg></button>
+  <button id="mute" aria-label="Son"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="w" d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path class="x" d="M15 9l6 6M21 9l-6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <button id="fullscreen" aria-label="Plein écran"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<div id="parent" hidden>
+  <div class="card">
+    <div id="gate">
+      <h2>Espace parent</h2>
+      <p>Pour continuer, répondez :</p>
+      <div id="pq" class="q"></div>
+      <div id="pa" class="a">&nbsp;</div>
+      <div id="pad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>0</button></div>
+      <button id="pclose" class="link">Fermer</button>
+    </div>
+    <div id="settings" hidden>
+      <h2>Temps de jeu par jour</h2>
+      <div id="choix"></div>
+      <p id="hostnote" class="note" hidden></p>
+      <p id="used" class="note"></p>
+      <p class="note">Quand le temps est écoulé, Pouki va dormir et le jeu s'arrête jusqu'au lendemain. Le compteur repart à zéro chaque jour.</p>
+      <div class="row"><button id="reset" class="link">Remettre le compteur du jour à zéro</button><button id="pclose2" class="ok">Fermer</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="touch">
+  <div data-btn="left"><svg viewBox="0 0 24 24"><path d="M16 4L6 12l10 8z" fill="#fff"/></svg></div>
+  <div data-btn="right"><svg viewBox="0 0 24 24"><path d="M8 4l10 8-10 8z" fill="#fff"/></svg></div>
+  <div data-btn="dash"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M2 8h12" stroke="#ff4d6d"/><path d="M2 12h16" stroke="#ffd60a"/><path d="M2 16h12" stroke="#3fa9ff"/><path d="M16 6l6 6-6 6" stroke="#fff"/></svg></div>
+  <div data-btn="jump"><svg viewBox="0 0 24 24"><path d="M12 3l9 10h-6v8H9v-8H3z" fill="#fff"/></svg></div>
+</div>
+
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/temps.js"></script>
+<script src="js/game.js"></script>
+<script>
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
+  }
+</script>
+</body>
+</html>
