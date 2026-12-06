@@ -29,6 +29,31 @@
   function remaining() { rollDay(); const l = limitMin(); return l > 0 ? Math.max(0, l * 60 - data.utilise) : Infinity; }
   function post(msg) { try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); } catch (_) {} }
 
+  /* ---------- Installation (bouton réservé à l'espace parent) ---------- */
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; showInstall(); });
+  window.addEventListener("appinstalled", () => { installEvt = null; showInstall(); });
+  function showInstall() {
+    const box = document.getElementById("installBox");
+    if (!box) return;
+    const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches) || navigator.standalone;
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const share = '<svg viewBox="0 0 24 24" fill="none" stroke="#2f7cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>';
+    box.innerHTML = "";
+    if (standalone) { box.textContent = "Le jeu est installé sur cet appareil : il fonctionne sans internet."; return; }
+    if (window.parent !== window) { box.textContent = "Le jeu est intégré dans un autre logiciel : il s'installe avec lui."; return; }
+    if (installEvt) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = "Installer Pouki sur cet appareil";
+      b.addEventListener("click", async () => { const ev = installEvt; installEvt = null; ev.prompt(); try { await ev.userChoice; } catch (_) {} showInstall(); });
+      box.appendChild(b);
+      box.appendChild(document.createTextNode(" Une fois installé, le jeu s'ouvre comme une application et fonctionne sans internet."));
+    } else if (ios) {
+      box.innerHTML = "Sur iPhone ou iPad, dans Safari : touchez " + share + " <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Le jeu fonctionnera ensuite sans internet.";
+    } else {
+      box.innerHTML = "Ouvrez le menu du navigateur (<b>⋮</b>) puis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>. Sur ordinateur, une icône d'installation apparaît aussi dans la barre d'adresse.";
+    }
+  }
+
   /* ---------- Interface parent ---------- */
   const $ = id => document.getElementById(id);
   let answer = 0, typed = "";
@@ -66,6 +91,7 @@
     $("hostnote").hidden = !locked;
     if (locked) $("hostnote").textContent = "Durée fixée par le logiciel qui contient le jeu : " + (hostLimit > 0 ? hostLimit + " min par jour" : "illimitée") + ".";
     showWorlds();
+    showInstall();
     rollDay();
     const r = remaining();
     $("used").textContent = "Aujourd'hui : " + fmt(data.utilise) + " joué" + (r === Infinity ? "." : ", reste " + fmt(r + 59) + ".");

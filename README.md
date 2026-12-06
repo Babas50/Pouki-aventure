@@ -58,6 +58,19 @@ Tous les chemins sont relatifs : le dossier fonctionne tel quel où qu'on le cop
 | Sauter / double saut | A | Espace ou flèche haut | gros bouton vert |
 | Dash arc-en-ciel | X (ou B, gâchettes) | Shift (ou X) | bouton violet |
 
+## Installer le jeu (jouer sans internet)
+
+Le jeu est une application web installable (PWA). Dès la première visite, il enregistre tous ses fichiers sur l'appareil
+(il n'y en a que 12 : les sons et les images sont créés par le code). Ensuite, il fonctionne entièrement sans internet.
+
+- **Android (Chrome) :** ouvrir https://babas50.github.io/Pouki-aventure/, puis cadenas > calcul > **Installer Pouki sur cet appareil**.
+  À défaut : menu ⋮ > **Installer l'application** (ou **Ajouter à l'écran d'accueil**).
+- **iPhone / iPad (Safari obligatoire) :** bouton **Partager** > **Sur l'écran d'accueil**. L'espace parent affiche cette aide sur iPhone.
+- **Ordinateur (Chrome, Edge) :** icône d'installation dans la barre d'adresse, ou bouton dans l'espace parent.
+- Le bouton d'installation est volontairement dans l'espace parent, pour que l'enfant ne tombe pas dessus.
+- Mises à jour : quand le jeu est en ligne, il vérifie s'il existe une nouvelle version et la met en cache automatiquement.
+  Pour publier une mise à jour, changer `VERSION` dans `sw.js`.
+
 ## Temps de jeu (contrôle parental)
 
 - Bouton **cadenas** en haut à droite : l'espace parent s'ouvre après un petit calcul (ex. 6 × 7), que l'enfant ne sait pas faire.

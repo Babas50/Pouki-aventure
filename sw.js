@@ -1,13 +1,14 @@
-/* Service worker de Pouki : met le jeu en cache pour jouer hors ligne.
+/* Service worker de Pouki : met TOUT le jeu en cache dès la première visite, pour jouer hors ligne.
+   (Le jeu n'a pas d'autres fichiers : sons et images sont créés par le code.)
    Stratégie : réseau d'abord, cache en secours. Changer VERSION si on ajoute des fichiers. */
-const VERSION = "pouki-v5";
+const VERSION = "pouki-v6";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./js/levels.js", "./js/audio.js", "./js/input.js", "./js/temps.js", "./js/game.js",
   "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"
 ];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("pouki-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
