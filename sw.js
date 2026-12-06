@@ -1,6 +1,6 @@
 /* Service worker de Pouki : met le jeu en cache pour jouer hors ligne.
    Stratégie : réseau d'abord, cache en secours. Changer VERSION si on ajoute des fichiers. */
-const VERSION = "pouki-v3";
+const VERSION = "pouki-v4";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./js/levels.js", "./js/audio.js", "./js/input.js", "./js/temps.js", "./js/game.js",
@@ -15,7 +15,8 @@ self.addEventListener("activate", e => {
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(resp => {
+  // cache: "no-cache" : on redemande toujours au serveur si le fichier a changé (évite un mélange d'anciennes et nouvelles versions)
+  e.respondWith(fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then(resp => {
     if (resp.ok) { const copy = resp.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
     return resp;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./index.html"))));
