@@ -24,6 +24,7 @@ window.addEventListener("message", e => {
   const m = e.data || {};
   if (m.type === "pouki:pret") frame.contentWindow.postMessage({ type: "pouki:config", temps: 20, parent: false }, "*");
   if (m.type === "pouki:temps-ecoule") { /* revenir au menu de Super CP */ }
+  if (m.type === "pouki:quitter") { /* l'enfant a appuyé sur « quitter » : fermer le jeu, revenir au menu */ }
   if (m.type === "pouki:monde-termine") { /* récompense : m.monde (1 à 5), m.nom, m.gemmes */ }
   if (m.type === "pouki:jeu-termine") { /* les 5 mondes sont finis */ }
 });
@@ -149,6 +150,9 @@ Le même dossier sert aux deux usages. Conseil : le dépôt `pouki` est la sourc
 - La progression est **sauvegardée automatiquement** dans le navigateur (niveau et dernier point de contrôle).
   En revenant sur le monde en cours, on reprend là où on s'était arrêté. Un monde déjà fini se rejoue depuis le début.
 - Le bouton **maison** ramène à la carte pendant une partie.
+- Le bouton **quitter** (porte rose, en haut à gauche du titre et de la carte) demande deux appuis, pour éviter les sorties par erreur.
+  Dans Super CP, il envoie `pouki:quitter`. Seul, le jeu essaie de fermer la fenêtre ; si le navigateur refuse, Pouki s'endort et un bouton permet de revenir.
+- Sur téléphone, les boutons tactiles n'apparaissent que pendant le jeu. En portrait, le jeu se place en haut et les boutons dessous ; une icône invite à tourner le téléphone.
 - **Espace parent** (cadenas) : en plus du temps de jeu, lancer n'importe quel monde, débloquer tous les mondes, ou effacer la progression.
 
 ## Ajouter ou modifier un niveau

@@ -24,7 +24,7 @@
   function setupTouch(root) {
     const pad = root.querySelector("#touch");
     if (!pad) return;
-    const show = () => { if (!usingTouch) { usingTouch = true; pad.classList.add("on"); } };
+    const show = () => { if (!usingTouch) { usingTouch = true; pad.classList.add("on"); document.body.classList.add("touch"); } };
     window.addEventListener("touchstart", show, { passive: true });
     window.addEventListener("pointerdown", e => { if (e.pointerType === "touch") show(); });
     pad.querySelectorAll("[data-btn]").forEach(b => {

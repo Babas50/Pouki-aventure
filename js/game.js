@@ -30,7 +30,8 @@
   /* ---------- Mise à l'échelle ---------- */
   let baseTransform = [1, 0, 0, 1, 0, 0];
   function resize() {
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const top = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+    const vw = window.innerWidth, vh = window.innerHeight - top;
     const s = Math.min(vw / W, vh / H);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.style.width = Math.floor(W * s) + "px";
@@ -38,6 +39,10 @@
     canvas.width = Math.round(W * s * dpr);
     canvas.height = Math.round(H * s * dpr);
     baseTransform = [canvas.width / W, 0, 0, canvas.height / H, 0, 0];
+    // Paysage avec bandes sur les côtés : le dash monte au-dessus du saut, hors de la zone de jeu
+    const jb = document.querySelector("#touch [data-btn=jump]");
+    const bw = jb ? jb.getBoundingClientRect().width || parseFloat(getComputedStyle(jb).width) : 60;
+    document.body.classList.toggle("bars", (vw - W * s) / 2 >= bw + 16);
   }
   window.addEventListener("resize", resize);
   resize();
@@ -579,7 +584,7 @@
   function update(dt) {
     if (TM.isOpen()) return;                    // pause pendant l'espace parent
     time += dt;
-    if (mode === "title") { modeT += dt; return; }
+    if (mode === "title" || mode === "bye") { modeT += dt; return; }
     if (mode === "dodo") {                      // temps écoulé : Pouki dort
       modeT += dt;
       if (Math.random() < dt * 0.8) particles.push({ x: camX + W / 2 + 70, y: 300, vx: 25, vy: -35, life: 2.5, max: 2.5, c: "#ffffff", s: 9, g: -5, zz: true });
@@ -1062,6 +1067,7 @@
   function render() {
     ctx.setTransform(baseTransform[0], 0, 0, baseTransform[3], 0, 0);
     if (mode === "map") { drawMap(); return; }
+    if (mode === "bye") { drawMap(); drawSleep(); if (modeT > 1) drawPlayButton(W / 2, 470, 42, false); return; }
     if (mode === "dodo" && prevMode === "map") { drawMap(); drawSleep(); return; }
     ctx.save();
     if (shake > 0) ctx.translate(rand(-1, 1) * shake * 14, rand(-1, 1) * shake * 14);
@@ -1232,6 +1238,7 @@
   let last = performance.now(), acc = 0;
   function handleInput() {
     if (mode === "title") { if (I.pressed.any) begin(); }
+    else if (mode === "bye") { if (modeT > 1 && I.pressed.any) begin(); }
     else if (mode === "map" && !TM.isOpen()) {
       if (I.pressed.left && mapSel > 0) { mapSel--; A.play("jump"); }
       if (I.pressed.right && mapSel < save.debloque) { mapSel++; A.play("jump"); }
@@ -1250,6 +1257,7 @@
     }
     if (!polled) { I.poll(); handleInput(); }
     A.tick();
+    if (document.body.dataset.mode !== mode) document.body.dataset.mode = mode;   // le CSS cache les boutons tactiles hors du jeu
     if (homeBtn) { const show = mode !== "title" && mode !== "map" && !(mode === "dodo" && prevMode === "map"); if (show !== homeShown) { homeShown = show; homeBtn.style.display = show ? "" : "none"; } }
     render();
     requestAnimationFrame(frame);
@@ -1261,11 +1269,29 @@
     if (TM.isOpen()) return;
     const r = canvas.getBoundingClientRect(), lx = (e.clientX - r.left) / r.width * W, ly = (e.clientY - r.top) / r.height * H;
     if (mode === "title") begin();
+    else if (mode === "bye") { if (modeT > 1) begin(); }
     else if (mode === "map") {
       if (Math.hypot(lx - W / 2, ly - 478) < 48) { enterWorld(mapSel); return; }
       for (let i = 0; i < ISLES.length; i++) if (Math.hypot(lx - ISLES[i].x, (ly - ISLES[i].y) * 1.3) < 85) { mapPick(i); return; }
     }
     else if (mode === "win" && modeT > 3) leaveWin();
+  });
+  // Quitter (écran titre et carte) : deux appuis, pour éviter les sorties par erreur
+  const quitBtn = document.getElementById("quit");
+  let quitTimer = 0;
+  if (quitBtn) quitBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    if (!quitBtn.classList.contains("armed")) {
+      quitBtn.classList.add("armed"); A.init(); A.play("drop");
+      clearTimeout(quitTimer); quitTimer = setTimeout(() => quitBtn.classList.remove("armed"), 3000);
+      return;
+    }
+    quitBtn.classList.remove("armed");
+    post({ type: "pouki:quitter" });            // Super CP peut fermer le jeu ou revenir à son menu
+    A.stopMusic(); A.play("dodo");
+    mode = "bye"; modeT = 0; particles = [];
+    const appWindow = window.opener || (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+    if (window.parent === window && appWindow) { try { window.close(); } catch (_) {} }   // appli installée ou fenêtre ouverte par script
   });
   const homeBtn = document.getElementById("home");
   let homeShown = true;
